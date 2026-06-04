@@ -1,6 +1,9 @@
 import { useEffect, useRef } from "react";
 import type { Game, Move, Alternative, CubeAnalysis } from "../types/match";
 
+import { useTheme } from "../lib/theme/useTheme";
+import { diffToSeverity, severityColorForPalette } from "../lib/theme/moveSeverity";
+
 interface MoveListProps {
   game: Game;
   selectedMoveIndex: number;
@@ -35,33 +38,6 @@ function alertErrorTypes(alerts: string[] | null): { move: boolean; cube: boolea
   return { move, cube };
 }
 
-type Severity = "very_bad" | "bad" | "doubtful" | null;
-
-export function severityColor(severity: Severity): string | undefined {
-  switch (severity) {
-    case "very_bad": return "#fee2e2";
-    case "bad": return "#ffedd5";
-    case "doubtful": return "#fef9c3";
-    default: return undefined;
-  }
-}
-
-export function severityArrowColor(severity: Severity): string | undefined {
-  switch (severity) {
-    case "very_bad": return "rgba(220,38,38,0.7)";
-    case "bad": return "rgba(234,88,12,0.7)";
-    case "doubtful": return "rgba(202,138,4,0.7)";
-    default: return undefined;
-  }
-}
-
-export function diffToSeverity(diff: number): Severity {
-  if (diff <= -0.120) return "very_bad";
-  if (diff <= -0.080) return "bad";
-  if (diff <= -0.020) return "doubtful";
-  return null;
-}
-
 function diceStr(dice: [number, number]): string {
   if (dice[0] === 0 && dice[1] === 0) return "";
   return `${dice[0]}${dice[1]}`;
@@ -83,20 +59,30 @@ export default function MoveList({
   onSelectAlt,
 }: MoveListProps) {
   const selectedRef = useRef<HTMLDivElement>(null);
+  const { palette } = useTheme(false);
+
+  const colors = {
+    bg: palette.bg,
+    text: palette.text,
+    border: palette.border,
+    accentBg: palette.accentBg,
+    selectedBg: palette.selectedBg,
+    secondary: palette.secondary,
+  };
 
   useEffect(() => {
     selectedRef.current?.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
   }, [selectedMoveIndex]);
 
   return (
-    <div data-testid="move-list" style={{ overflowY: "auto", maxHeight: "100%" }}>
+    <div data-testid="move-list" style={{ overflowY: "auto", maxHeight: "100%", backgroundColor: colors.bg, color: colors.text }}>
       {game.Moves.map((move, mi) => {
         const isSelected = mi === selectedMoveIndex;
         const chosenAlt = move.MoveAnalysis?.Alternatives?.find(a => a.IsChosen);
         const severity = chosenAlt
           ? diffToSeverity(chosenAlt.Diff)
           : alertSeverity(move.Alerts);
-        const bg = isSelected && !severity ? "#dbeafe" : severityColor(severity);
+        const bg = isSelected && !severity ? colors.selectedBg : severityColorForPalette(severity, palette);
         const errorTypes = severity ? alertErrorTypes(move.Alerts) : { move: false, cube: false };
 
         return (
@@ -112,13 +98,14 @@ export default function MoveList({
                 background: bg,
                 fontSize: 12,
                 fontFamily: "monospace",
-                borderBottom: "1px solid #eee",
+                borderBottom: `1px solid ${colors.border}`,
                 alignItems: "center",
                 outline: isSelected ? "2px solid #3b82f6" : undefined,
                 outlineOffset: -2,
+                color: colors.text,
               }}
             >
-              <span style={{ width: 24, color: "#888", flexShrink: 0 }}>{move.Number}</span>
+              <span style={{ width: 24, color: colors.secondary, flexShrink: 0 }}>{move.Number}</span>
               <span style={{ width: 80, flexShrink: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{move.Player}</span>
               <span style={{ width: 24, flexShrink: 0 }}>{diceStr(move.Dice)}</span>
               <span style={{ flex: 1 }}>{move.Action}</span>
@@ -128,12 +115,12 @@ export default function MoveList({
               <span style={{ width: 24, display: "flex", gap: 2, alignItems: "center", justifyContent: "flex-end", flexShrink: 0 }}>
                 {errorTypes.move && (
                   <svg width="8" height="8" viewBox="0 0 8 8">
-                    <circle cx="4" cy="4" r="3.5" fill="none" stroke="#888" strokeWidth="1" />
+                    <circle cx="4" cy="4" r="3.5" fill="none" stroke={colors.secondary} strokeWidth="1" />
                   </svg>
                 )}
                 {errorTypes.cube && (
                   <svg width="8" height="8" viewBox="0 0 8 8">
-                    <rect x="0.5" y="0.5" width="7" height="7" fill="none" stroke="#888" strokeWidth="1" />
+                    <rect x="0.5" y="0.5" width="7" height="7" fill="none" stroke={colors.secondary} strokeWidth="1" />
                   </svg>
                 )}
               </span>
@@ -144,11 +131,12 @@ export default function MoveList({
                 alternatives={move.MoveAnalysis.Alternatives}
                 selectedAltIndex={selectedAltIndex}
                 onSelectAlt={(altIdx) => onSelectAlt(mi, altIdx)}
+                colors={colors}
               />
             )}
 
             {isSelected && move.CubeAnalysis && (
-              <CubeAnalysisPanel cube={move.CubeAnalysis} />
+              <CubeAnalysisPanel cube={move.CubeAnalysis} colors={colors} />
             )}
           </div>
         );
@@ -161,16 +149,24 @@ function AlternativesList({
   alternatives,
   selectedAltIndex,
   onSelectAlt,
+  colors,
 }: {
   alternatives: Alternative[];
   selectedAltIndex: number;
   onSelectAlt: (altIndex: number) => void;
+  colors: {
+    accentBg: string;
+    border: string;
+    bg: string;
+    text: string;
+    secondary: string;
+  };
 }) {
   return (
-    <div style={{ paddingLeft: 24, background: "#f9fafb", borderBottom: "1px solid #e5e7eb" }}>
+    <div style={{ paddingLeft: 24, background: colors.accentBg, borderBottom: `1px solid ${colors.border}` }}>
       {alternatives.map((alt, ai) => {
         const isSelected = ai === selectedAltIndex;
-        const bg = severityColor(diffToSeverity(alt.Diff));
+        const bg = severityColorForPalette(diffToSeverity(alt.Diff), { bg: colors.bg });
         return (
           <div
             key={ai}
@@ -189,16 +185,17 @@ function AlternativesList({
               fontFamily: "monospace",
               outline: isSelected ? "2px solid #3b82f6" : undefined,
               outlineOffset: -2,
+              color: colors.text,
             }}
           >
-            <span style={{ width: 20, color: alt.IsChosen ? "#000" : "#888" }}>
+            <span style={{ width: 20, color: alt.IsChosen ? colors.text : colors.secondary }}>
               {alt.IsChosen ? "*" : ""}{alt.Rank}.
             </span>
             <span style={{ flex: 1 }}>{alt.Move}</span>
             <span style={{ width: 52, textAlign: "right" }}>
               {alt.Equity >= 0 ? "+" : ""}{alt.Equity.toFixed(3)}
             </span>
-            <span style={{ width: 60, textAlign: "right", color: "#888" }}>
+            <span style={{ width: 60, textAlign: "right", color: colors.secondary }}>
               ({alt.Diff >= 0 ? "+" : ""}{alt.Diff.toFixed(3)})
             </span>
           </div>
@@ -208,7 +205,7 @@ function AlternativesList({
   );
 }
 
-function CubeAnalysisPanel({ cube }: { cube: CubeAnalysis }) {
+function CubeAnalysisPanel({ cube, colors }: { cube: CubeAnalysis; colors: { accentBg: string; border: string; text: string; secondary: string; } }) {
   // Compute diffs relative to the best option
   const best = Math.max(cube.NoDouble, cube.DoubleTake, cube.DoublePass);
   const ndDiff = cube.NoDouble - best;
@@ -218,28 +215,28 @@ function CubeAnalysisPanel({ cube }: { cube: CubeAnalysis }) {
   return (
     <div
       data-testid="cube-analysis"
-      style={{ paddingLeft: 24, background: "#f9fafb", borderBottom: "1px solid #e5e7eb", fontSize: 11, fontFamily: "monospace" }}
+      style={{ paddingLeft: 24, background: colors.accentBg, borderBottom: `1px solid ${colors.border}`, fontSize: 11, fontFamily: "monospace", color: colors.text }}
     >
-      <CubeRow label="Cubeless Equity" value={cube.CubelessEquity} />
-      <CubeRow label="No double" value={cube.NoDouble} diff={ndDiff} />
-      <CubeRow label="Double/Take" value={cube.DoubleTake} diff={dtDiff} />
-      <CubeRow label="Double/Pass" value={cube.DoublePass} diff={dpDiff} />
-      <div style={{ padding: "2px 6px", fontSize: 10, fontWeight: "bold" }}>
+      <CubeRow label="Cubeless Equity" value={cube.CubelessEquity} colors={colors} />
+      <CubeRow label="No double" value={cube.NoDouble} diff={ndDiff} colors={colors} />
+      <CubeRow label="Double/Take" value={cube.DoubleTake} diff={dtDiff} colors={colors} />
+      <CubeRow label="Double/Pass" value={cube.DoublePass} diff={dpDiff} colors={colors} />
+      <div style={{ padding: "2px 6px", fontSize: 10, fontWeight: "bold", color: colors.text }}>
         {cube.ProperAction}
       </div>
     </div>
   );
 }
 
-function CubeRow({ label, value, diff }: { label: string; value: number; diff?: number }) {
+function CubeRow({ label, value, diff, colors }: { label: string; value: number; diff?: number; colors: { text: string; secondary: string } }) {
   return (
-    <div style={{ display: "flex", padding: "2px 6px" }}>
+    <div style={{ display: "flex", padding: "2px 6px", color: colors.text }}>
       <span style={{ flex: 1 }}>{label}</span>
       <span style={{ width: 60, textAlign: "right" }}>
         {value >= 0 ? "+" : ""}{value.toFixed(3)}
       </span>
       {diff !== undefined && diff !== 0 && (
-        <span style={{ width: 60, textAlign: "right", color: "#888" }}>
+        <span style={{ width: 60, textAlign: "right", color: colors.secondary }}>
           ({diff >= 0 ? "+" : ""}{diff.toFixed(3)})
         </span>
       )}

@@ -51,7 +51,22 @@ function pointLayout(pointIndex: number, flipped = false): { x: number; top: boo
   return { x, top: flipped ? !top : top };
 }
 
-function PointTriangle({ x, top, dark, label }: { x: number; top: boolean; dark: boolean; label: number }) {
+interface BoardColors {
+  surface: string;
+  pointLight: string;
+  pointDark: string;
+  border: string;
+  bar: string;
+  checkerBlack: string;
+  checkerWhite: string;
+  text: string;
+  pipText: string;
+  cubeFill: string;
+  cubeStroke: string;
+  crawfordFill: string;
+}
+
+function PointTriangle({ x, top, dark, label, colors }: { x: number; top: boolean; dark: boolean; label: number; colors: BoardColors }) {
   const baseY = top ? BOARD_Y : BOARD_Y + BOARD_HEIGHT;
   const tipY = top ? BOARD_Y + POINT_HEIGHT : BOARD_Y + BOARD_HEIGHT - POINT_HEIGHT;
   const labelY = top ? BOARD_Y - 4 : BOARD_Y + BOARD_HEIGHT + LABEL_HEIGHT - 2;
@@ -60,29 +75,29 @@ function PointTriangle({ x, top, dark, label }: { x: number; top: boolean; dark:
     <g>
       <polygon
         points={`${x},${baseY} ${x + POINT_WIDTH},${baseY} ${x + POINT_WIDTH / 2},${tipY}`}
-        fill={dark ? POINT_DARK : POINT_LIGHT}
+        fill={dark ? colors.pointDark : colors.pointLight}
       />
-      <text x={x + POINT_WIDTH / 2} y={labelY} textAnchor="middle" fontSize={10} fill="#666">
+      <text x={x + POINT_WIDTH / 2} y={labelY} textAnchor="middle" fontSize={10} fill={colors.text} opacity="0.7">
         {label}
       </text>
     </g>
   );
 }
 
-function Checker({ cx, cy, isBlack }: { cx: number; cy: number; isBlack: boolean }) {
+function Checker({ cx, cy, isBlack, colors }: { cx: number; cy: number; isBlack: boolean; colors: BoardColors }) {
   return (
     <circle
       cx={cx}
       cy={cy}
       r={CHECKER_RADIUS}
-      fill={isBlack ? CHECKER_BLACK : CHECKER_WHITE}
-      stroke={BORDER_COLOR}
+      fill={isBlack ? colors.checkerBlack : colors.checkerWhite}
+      stroke={colors.border}
       strokeWidth={1.5}
     />
   );
 }
 
-function CheckerStack({ count, cx, top, customStartY }: { count: number; cx: number; top: boolean; customStartY?: number }) {
+function CheckerStack({ count, cx, top, customStartY, colors }: { count: number; cx: number; top: boolean; customStartY?: number; colors: BoardColors }) {
   if (count === 0) return null;
   const isBlack = count > 0;
   const abs = Math.abs(count);
@@ -96,7 +111,7 @@ function CheckerStack({ count, cx, top, customStartY }: { count: number; cx: num
   return (
     <g>
       {Array.from({ length: numToDraw }, (_, i) => (
-        <Checker key={i} cx={cx} cy={startY + i * spacing * dir} isBlack={isBlack} />
+        <Checker key={i} cx={cx} cy={startY + i * spacing * dir} isBlack={isBlack} colors={colors} />
       ))}
       {abs > MAX_VISIBLE && (
         <text
@@ -106,7 +121,7 @@ function CheckerStack({ count, cx, top, customStartY }: { count: number; cx: num
           dominantBaseline="central"
           fontSize={12}
           fontWeight="bold"
-          fill={isBlack ? "#fff" : "#000"}
+          fill={isBlack ? colors.checkerWhite : colors.checkerBlack}
         >
           {abs}
         </text>
@@ -120,7 +135,7 @@ const OFF_BAR_H = 20;
 const OFF_BAR_GAP = 2;
 const OFF_PER_ROW = 5;
 
-function BorneOffStack({ count, cx, top, isBlack }: { count: number; cx: number; top: boolean; isBlack: boolean }) {
+function BorneOffStack({ count, cx, top, isBlack, colors }: { count: number; cx: number; top: boolean; isBlack: boolean; colors: BoardColors }) {
   const rowWidth = OFF_PER_ROW * OFF_BAR_W + (OFF_PER_ROW - 1) * OFF_BAR_GAP;
   const startX = cx - rowWidth / 2;
   // Position between player info and center
@@ -137,7 +152,7 @@ function BorneOffStack({ count, cx, top, isBlack }: { count: number; cx: number;
       : baseY - (row + 1) * (OFF_BAR_H + OFF_BAR_GAP);
     bars.push(
       <rect key={i} x={bx} y={by} width={OFF_BAR_W} height={OFF_BAR_H} rx={1}
-        fill={isBlack ? CHECKER_BLACK : CHECKER_WHITE} stroke={BORDER_COLOR} strokeWidth={0.5} />
+        fill={isBlack ? colors.checkerBlack : colors.checkerWhite} stroke={colors.border} strokeWidth={0.5} />
     );
   }
   return <g>{bars}</g>;
@@ -157,18 +172,18 @@ const PIP_POSITIONS: Record<number, [number, number][]> = {
   6: [[0.25, 0.25], [0.75, 0.25], [0.25, 0.5], [0.75, 0.5], [0.25, 0.75], [0.75, 0.75]],
 };
 
-function DiceFace({ x, y, value, isBlack }: { x: number; y: number; value: number; isBlack: boolean }) {
+function DiceFace({ x, y, value, isBlack, colors }: { x: number; y: number; value: number; isBlack: boolean; colors: BoardColors }) {
   if (value < 1 || value > 6) return null;
   const pips = PIP_POSITIONS[value];
-  const fill = isBlack ? CHECKER_BLACK : CHECKER_WHITE;
-  const dotFill = isBlack ? "#fff" : "#000";
+  const fill = isBlack ? colors.checkerBlack : colors.checkerWhite;
+  const dotFill = isBlack ? colors.checkerWhite : colors.checkerBlack;
   const pad = 4; // padding inside die face
   const inner = DIE_SIZE - pad * 2;
 
   return (
     <g>
       <rect x={x} y={y} width={DIE_SIZE} height={DIE_SIZE} rx={4}
-        fill={fill} stroke={BORDER_COLOR} strokeWidth={1} />
+        fill={fill} stroke={colors.border} strokeWidth={1} />
       {pips.map(([px, py], i) => (
         <circle key={i}
           cx={x + pad + px * inner}
@@ -179,13 +194,13 @@ function DiceFace({ x, y, value, isBlack }: { x: number; y: number; value: numbe
   );
 }
 
-function PlayerName({ name, x, y }: { name: string; x: number; y: number }) {
+function PlayerName({ name, x, y, colors }: { name: string; x: number; y: number; colors: BoardColors }) {
   const parts = name.split(" ");
   if (parts.length <= 1) {
-    return <text x={x} y={y} textAnchor="middle" fontSize={11} fontWeight="bold" fill="#333">{name}</text>;
+    return <text x={x} y={y} textAnchor="middle" fontSize={11} fontWeight="bold" fill={colors.text}>{name}</text>;
   }
   return (
-    <text x={x} y={y} textAnchor="middle" fontSize={11} fontWeight="bold" fill="#333">
+    <text x={x} y={y} textAnchor="middle" fontSize={11} fontWeight="bold" fill={colors.text}>
       {parts.map((part, i) => (
         <tspan key={i} x={x} dy={i === 0 ? 0 : 13}>{part}</tspan>
       ))}
@@ -211,6 +226,7 @@ interface ExtendedBoardProps extends BoardProps {
   arrowColor?: string;
   matchInfo?: MatchInfo;
   hidePlayerInfo?: boolean;
+  darkMode?: boolean;
 }
 
 function checkerTopY(count: number, top: boolean): number {
@@ -284,7 +300,36 @@ export default function Board({
   arrowColor = "rgba(59,130,246,0.6)",
   matchInfo,
   hidePlayerInfo = false,
+  darkMode = false,
 }: ExtendedBoardProps) {
+  // Board colors for dark mode
+  const boardColors = darkMode ? {
+    surface: "#2a2a2a",
+    pointLight: "#3a3a3a",
+    pointDark: "#1a1a1a",
+    border: "#555555",
+    bar: "#1a1a1a",
+    checkerBlack: "#555555",
+    checkerWhite: "#e0e0e0",
+    text: "#e0e0e0",
+    pipText: "#e0e0e0",
+    cubeFill: "#2a2a2a",
+    cubeStroke: "#e0e0e0",
+    crawfordFill: "#f00",
+  } : {
+    surface: SURFACE,
+    pointLight: POINT_LIGHT,
+    pointDark: POINT_DARK,
+    border: BORDER_COLOR,
+    bar: BAR_COLOR,
+    checkerBlack: CHECKER_BLACK,
+    checkerWhite: CHECKER_WHITE,
+    text: "#000",
+    pipText: "#333",
+    cubeFill: "#fff",
+    cubeStroke: BORDER_COLOR,
+    crawfordFill: "#c00",
+  };
   const barCx = BAR_X + BAR_WIDTH / 2;
   const compactRight = hidePlayerInfo ? 60 : RIGHT_TRAY;
   const rightTrayCx = LEFT_TRAY + BOARD_WIDTH + compactRight / 2;
@@ -318,24 +363,24 @@ export default function Board({
       {!hidePlayerInfo && matchInfo && (
         <g>
           {/* Player 1: name + PR right-aligned to left of center */}
-          <text x={barCx - 40} y={-infoHeight + 14} textAnchor="end" fontSize={12} fontWeight="bold" fill="#333">
+          <text x={barCx - 40} y={-infoHeight + 14} textAnchor="end" fontSize={12} fontWeight="bold" fill={boardColors.text}>
             {matchInfo.player1}
           </text>
           {matchInfo.player1PR != null && (
-            <text x={barCx - 40} y={-infoHeight + 28} textAnchor="end" fontSize={11} fill="#888">
+            <text x={barCx - 40} y={-infoHeight + 28} textAnchor="end" fontSize={11} fill={boardColors.text} opacity="0.7">
               PR: {Math.abs(matchInfo.player1PR).toFixed(3)}
             </text>
           )}
           {/* Score centered */}
-          <text x={barCx} y={-infoHeight + 22} textAnchor="middle" fontSize={14} fontWeight="bold" fill="#333">
+          <text x={barCx} y={-infoHeight + 22} textAnchor="middle" fontSize={14} fontWeight="bold" fill={boardColors.text}>
             {matchInfo.score[0]} – {matchInfo.score[1]}
           </text>
           {/* Player 2: name + PR left-aligned to right of center */}
-          <text x={barCx + 40} y={-infoHeight + 14} textAnchor="start" fontSize={12} fontWeight="bold" fill="#333">
+          <text x={barCx + 40} y={-infoHeight + 14} textAnchor="start" fontSize={12} fontWeight="bold" fill={boardColors.text}>
             {matchInfo.player2}
           </text>
           {matchInfo.player2PR != null && (
-            <text x={barCx + 40} y={-infoHeight + 28} textAnchor="start" fontSize={11} fill="#888">
+            <text x={barCx + 40} y={-infoHeight + 28} textAnchor="start" fontSize={11} fill={boardColors.text} opacity="0.7">
               PR: {Math.abs(matchInfo.player2PR).toFixed(3)}
             </text>
           )}
@@ -346,44 +391,44 @@ export default function Board({
       <rect
         x={LEFT_TRAY} y={BOARD_Y}
         width={BOARD_WIDTH} height={BOARD_HEIGHT}
-        fill={SURFACE}
+        fill={boardColors.surface}
       />
 
       {/* Bar */}
       <rect
         x={BAR_X}
         y={BOARD_Y} width={BAR_WIDTH} height={BOARD_HEIGHT}
-        fill={BAR_COLOR}
+        fill={boardColors.bar}
       />
 
       {/* All point triangles first (so checkers render on top) */}
       {position.points.map((_, i) => {
         const { x, top } = layouts[i];
-        return <PointTriangle key={i} x={x} top={top} dark={(i + 1) % 2 === 0} label={flipped ? 25 - (i + 1) : i + 1} />;
+        return <PointTriangle key={i} x={x} top={top} dark={(i + 1) % 2 === 0} label={flipped ? 25 - (i + 1) : i + 1} colors={boardColors} />;
       })}
 
       {/* Board outline drawn on top of triangles so it doesn't peek through at bases */}
       <rect
         x={LEFT_TRAY} y={BOARD_Y}
         width={BOARD_WIDTH} height={BOARD_HEIGHT}
-        fill="none" stroke={BORDER_COLOR} strokeWidth={BORDER}
+        fill="none" stroke={boardColors.border} strokeWidth={BORDER}
       />
 
       {/* All checker stacks on top of triangles */}
       {position.points.map((count, i) => {
         const { x, top } = layouts[i];
-        return <CheckerStack key={i} count={count} cx={x + POINT_WIDTH / 2} top={top} />;
+        return <CheckerStack key={i} count={count} cx={x + POINT_WIDTH / 2} top={top} colors={boardColors} />;
       })}
 
       {/* Bar checkers — near center, offset toward their player's side */}
       {position.bar[0] > 0 && (
-        <CheckerStack count={position.bar[0]} cx={barCx} top={p1Top}
+        <CheckerStack count={position.bar[0]} cx={barCx} top={p1Top} colors={boardColors}
           customStartY={p1Top
             ? BOARD_Y + BOARD_HEIGHT / 2 - CHECKER_RADIUS - 4
             : BOARD_Y + BOARD_HEIGHT / 2 + CHECKER_RADIUS + 4} />
       )}
       {position.bar[1] > 0 && (
-        <CheckerStack count={-position.bar[1]} cx={barCx} top={p2Top}
+        <CheckerStack count={-position.bar[1]} cx={barCx} top={p2Top} colors={boardColors}
           customStartY={p2Top
             ? BOARD_Y + BOARD_HEIGHT / 2 - CHECKER_RADIUS - 4
             : BOARD_Y + BOARD_HEIGHT / 2 + CHECKER_RADIUS + 4} />
@@ -392,26 +437,57 @@ export default function Board({
       {/* Pip counts on the bar */}
       {pipCounts && (
         <>
-          <text x={barCx} y={p1Top ? BOARD_Y + 18 : BOARD_Y + BOARD_HEIGHT - 6}
-            textAnchor="middle" fontSize={18} fontWeight="bold" fill="#333">{pipCounts[0]}</text>
-          <text x={barCx} y={p2Top ? BOARD_Y + 18 : BOARD_Y + BOARD_HEIGHT - 6}
-            textAnchor="middle" fontSize={18} fontWeight="bold" fill="#333">{pipCounts[1]}</text>
+          <text
+            x={barCx}
+            y={p1Top ? BOARD_Y + 18 : BOARD_Y + BOARD_HEIGHT - 6}
+            textAnchor="middle"
+            fontSize={18}
+            fontWeight="bold"
+            fill={boardColors.pipText}
+          >
+            {pipCounts[0]}
+          </text>
+          <text
+            x={barCx}
+            y={p2Top ? BOARD_Y + 18 : BOARD_Y + BOARD_HEIGHT - 6}
+            textAnchor="middle"
+            fontSize={18}
+            fontWeight="bold"
+            fill={boardColors.pipText}
+          >
+            {pipCounts[1]}
+          </text>
         </>
       )}
 
       {/* Borne off in right tray — vertical stacked bars */}
       {position.off[0] > 0 && (
-        <BorneOffStack count={position.off[0]} cx={rightTrayCx} top={p1Top} isBlack={true} />
+        <BorneOffStack count={position.off[0]} cx={rightTrayCx} top={p1Top} isBlack={true} colors={boardColors} />
       )}
       {position.off[1] > 0 && (
-        <BorneOffStack count={position.off[1]} cx={rightTrayCx} top={p2Top} isBlack={false} />
+        <BorneOffStack count={position.off[1]} cx={rightTrayCx} top={p2Top} isBlack={false} colors={boardColors} />
       )}
 
       {/* Doubling cube */}
       <g>
-        <rect x={cubeCx - CUBE_SIZE / 2} y={cubeY} width={CUBE_SIZE} height={CUBE_SIZE} rx={4}
-          fill="#fff" stroke={BORDER_COLOR} strokeWidth={1.5} />
-        <text x={cubeCx} y={cubeY + CUBE_SIZE * 0.7} textAnchor="middle" fontSize={20} fontWeight="bold">
+        <rect
+          x={cubeCx - CUBE_SIZE / 2}
+          y={cubeY}
+          width={CUBE_SIZE}
+          height={CUBE_SIZE}
+          rx={4}
+          fill={boardColors.cubeFill}
+          stroke={boardColors.cubeStroke}
+          strokeWidth={1.5}
+        />
+        <text
+          x={cubeCx}
+          y={cubeY + CUBE_SIZE * 0.7}
+          textAnchor="middle"
+          fontSize={20}
+          fontWeight="bold"
+          fill={boardColors.text}
+        >
           {cubeOwner === 0 ? 64 : cubeValue}
         </text>
       </g>
@@ -419,21 +495,29 @@ export default function Board({
       {/* Right tray — player info (hidden on mobile) */}
       {!hidePlayerInfo && (
         <>
-          <g textAnchor="middle" fontSize={10} fill="#333">
-            {players && <PlayerName name={p2Top ? players.player2 : players.player1} x={rightTrayCx} y={BOARD_Y + 20} />}
-            <text x={rightTrayCx} y={BOARD_Y + 50}>Score</text>
-            <text x={rightTrayCx} y={BOARD_Y + 72} fontSize={18} fontWeight="bold">{p2Top ? score[1] : score[0]}</text>
-            <text x={rightTrayCx} y={BOARD_Y + 88}>{matchLabel}</text>
+          <g textAnchor="middle" fontSize={10} fill={boardColors.text}>
+            {players && <PlayerName name={p2Top ? players.player2 : players.player1} x={rightTrayCx} y={BOARD_Y + 20} colors={boardColors} />}
+            <text x={rightTrayCx} y={BOARD_Y + 50} fill={boardColors.text}>Score</text>
+            <text x={rightTrayCx} y={BOARD_Y + 72} fontSize={18} fontWeight="bold" fill={boardColors.text}>{p2Top ? score[1] : score[0]}</text>
+            <text x={rightTrayCx} y={BOARD_Y + 88} fill={boardColors.text}>{matchLabel}</text>
           </g>
           {crawfordLabel && (
-            <text x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT / 2 + 4}
-              textAnchor="middle" fontSize={10} fontWeight="bold" fill="#c00">{crawfordLabel}</text>
+            <text
+              x={rightTrayCx}
+              y={BOARD_Y + BOARD_HEIGHT / 2 + 4}
+              textAnchor="middle"
+              fontSize={10}
+              fontWeight="bold"
+              fill={boardColors.crawfordFill}
+            >
+              {crawfordLabel}
+            </text>
           )}
-          <g textAnchor="middle" fontSize={10} fill="#333">
-            <text x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT - 78}>Score</text>
-            <text x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT - 56} fontSize={18} fontWeight="bold">{p2Top ? score[0] : score[1]}</text>
-            <text x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT - 40}>{matchLabel}</text>
-            {players && <PlayerName name={p2Top ? players.player1 : players.player2} x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT - 10} />}
+          <g textAnchor="middle" fontSize={10} fill={boardColors.text}>
+            <text x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT - 78} fill={boardColors.text}>Score</text>
+            <text x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT - 56} fontSize={18} fontWeight="bold" fill={boardColors.text}>{p2Top ? score[0] : score[1]}</text>
+            <text x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT - 40} fill={boardColors.text}>{matchLabel}</text>
+            {players && <PlayerName name={p2Top ? players.player1 : players.player2} x={rightTrayCx} y={BOARD_Y + BOARD_HEIGHT - 10} colors={boardColors} />}
           </g>
         </>
       )}
@@ -452,8 +536,8 @@ export default function Board({
         const dy = midY - DIE_SIZE / 2;
         return (
           <g>
-            <DiceFace x={dx} y={dy} value={dice[0]} isBlack={isBlack} />
-            <DiceFace x={dx + DIE_SIZE + DIE_GAP} y={dy} value={dice[1]} isBlack={isBlack} />
+            <DiceFace x={dx} y={dy} value={dice[0]} isBlack={isBlack} colors={boardColors} />
+            <DiceFace x={dx + DIE_SIZE + DIE_GAP} y={dy} value={dice[1]} isBlack={isBlack} colors={boardColors} />
           </g>
         );
       })()}

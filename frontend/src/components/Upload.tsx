@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from "react";
+import { useTheme } from "../lib/theme/useTheme";
 
 const SUPPORTED_EXTENSIONS = [".mat", ".sgf", ".gam", ".sgg", ".tmg", ".txt"];
 const ACCEPT = SUPPORTED_EXTENSIONS.join(",");
@@ -73,12 +74,22 @@ export default function Upload({ onUpload }: UploadProps) {
     [handleFile],
   );
 
+  const { palette } = useTheme(false);
+
+  const colors = {
+    bg: palette.bg,
+    text: palette.text,
+    border: palette.border,
+    borderDark: palette.border,
+    hoverBg: palette.accentBg,
+  };
+
   return (
     <div>
       <div style={{ marginBottom: 16 }}>
-        <label style={{ fontSize: 15 }}>
+        <label style={{ fontSize: 15, color: colors.text }}>
           Analysis depth:{" "}
-          <select value={ply} onChange={(e) => setPly(Number(e.target.value))} style={{ fontSize: 15, padding: "4px 6px" }}>
+          <select value={ply} onChange={(e) => setPly(Number(e.target.value))} style={{ fontSize: 15, padding: "4px 6px", backgroundColor: colors.bg, color: colors.text, border: `1px solid ${colors.border}` }}>
             {[0, 1, 2, 3, 4].map((p) => (
               <option key={p} value={p}>{p} ply{p === 2 ? " (default)" : ""}</option>
             ))}
@@ -92,12 +103,13 @@ export default function Upload({ onUpload }: UploadProps) {
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         style={{
-          border: `2px dashed ${dragging ? "#333" : "#aaa"}`,
+          border: `2px dashed ${dragging ? colors.borderDark : colors.border}`,
           borderRadius: 8,
           padding: "48px 32px",
           textAlign: "center",
           cursor: "pointer",
-          background: dragging ? "#f0f0f0" : "transparent",
+          background: dragging ? colors.hoverBg : "transparent",
+          color: colors.text,
         }}
       >
         <p style={{ fontSize: 15 }}>Drop a match file here or click to browse</p>
@@ -110,7 +122,7 @@ export default function Upload({ onUpload }: UploadProps) {
         />
       </div>
       {error && (
-        <p data-testid="upload-error" style={{ color: "red", marginTop: 8 }}>
+        <p data-testid="upload-error" style={{ color: "#ff6b6b", marginTop: 8 }}>
           {error}
         </p>
       )}

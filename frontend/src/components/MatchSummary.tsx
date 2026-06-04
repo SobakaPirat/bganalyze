@@ -1,4 +1,6 @@
 import type { MatchData, StatBlock } from "../types/match";
+import { useMemo } from "react";
+import { useTheme } from "../lib/theme/useTheme";
 
 interface MatchSummaryProps {
   match: MatchData;
@@ -7,6 +9,7 @@ interface MatchSummaryProps {
 }
 
 export default function MatchSummary({ match, ply, flipped }: MatchSummaryProps) {
+  const { palette } = useTheme(false);
   const stats = match.MatchStats;
   const rawScore = match.Games.length > 0
     ? match.Games.reduce(
@@ -25,8 +28,16 @@ export default function MatchSummary({ match, ply, flipped }: MatchSummaryProps)
   const leftPlayer = flipped ? match.Player2 : match.Player1;
   const rightPlayer = flipped ? match.Player1 : match.Player2;
 
+  const colors = useMemo(() => ({
+    bg: palette.bg,
+    text: palette.text,
+    border: palette.border,
+    borderAlt: palette.borderAlt,
+    secondary: palette.secondary,
+  }), [palette]);
+
   return (
-    <div data-testid="match-summary" style={{ fontSize: 13, lineHeight: 1.8 }}>
+    <div data-testid="match-summary" style={{ fontSize: 13, lineHeight: 1.8, color: colors.text, backgroundColor: colors.bg, padding: 12, borderRadius: 8 }}>
       {/* Header: score */}
       <div style={{ textAlign: "center", marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 24, fontSize: 20, fontWeight: "bold" }}>
@@ -34,19 +45,19 @@ export default function MatchSummary({ match, ply, flipped }: MatchSummaryProps)
           <span style={{ whiteSpace: "nowrap", flexShrink: 0 }}>{finalScore[i]} - {finalScore[j]}</span>
           <span style={{ textAlign: "left", flex: 1, minWidth: 0 }}>{rightPlayer}</span>
         </div>
-        <div style={{ fontSize: 14, color: "#888" }}>
+        <div style={{ fontSize: 14, color: colors.secondary }}>
           {match.MatchLength > 0 ? `${match.MatchLength} point` : "Unlimited"}
           {ply != null && <> · {ply}-ply analysis</>}
         </div>
       </div>
 
       {/* Stats table */}
-      {stats && <StatsTable stats={stats} player1={leftPlayer} player2={rightPlayer} i={i} j={j} />}
+      {stats && <StatsTable stats={stats} player1={leftPlayer} player2={rightPlayer} i={i} j={j} colors={colors} />}
     </div>
   );
 }
 
-function StatsTable({ stats, player1, player2, i, j }: { stats: StatBlock; player1: string; player2: string; i: number; j: number }) {
+function StatsTable({ stats, player1, player2, i, j, colors }: { stats: StatBlock; player1: string; player2: string; i: number; j: number; colors: any }) {
   const fmt = (v: number) => Math.abs(v).toFixed(3);
   const cp = stats.Checkerplay;
   const cube = stats.Cube;
@@ -65,21 +76,21 @@ function StatsTable({ stats, player1, player2, i, j }: { stats: StatBlock; playe
     { label: "FIBS Rating", v1: overall[i].FIBSRating.toFixed(0), v2: overall[j].FIBSRating.toFixed(0) },
   ];
 
-  const cellStyle = { padding: "1px 8px", textAlign: "right" as const };
+  const cellStyle = { padding: "1px 8px", textAlign: "right" as const, color: colors.text };
 
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, fontFamily: "monospace" }}>
+    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, fontFamily: "monospace", backgroundColor: colors.bg }}>
       <thead>
-        <tr style={{ borderBottom: "2px solid #e5e7eb" }}>
-          <th style={{ textAlign: "left", padding: "2px 8px", fontWeight: "normal", color: "#888" }}></th>
+        <tr style={{ borderBottom: `2px solid ${colors.border}` }}>
+          <th style={{ textAlign: "left", padding: "2px 8px", fontWeight: "normal", color: colors.secondary }}></th>
           <th style={{ ...cellStyle, fontWeight: "bold", fontSize: 13, fontFamily: "sans-serif" }}>{player1}</th>
           <th style={{ ...cellStyle, fontWeight: "bold", fontSize: 13, fontFamily: "sans-serif" }}>{player2}</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
-          <tr key={row.label} style={{ borderBottom: "1px solid #f3f4f6" }}>
-            <td style={{ padding: "1px 8px", fontWeight: "bold", fontFamily: "sans-serif", whiteSpace: "nowrap" }}>{row.label}</td>
+          <tr key={row.label} style={{ borderBottom: `1px solid ${colors.borderAlt}` }}>
+            <td style={{ padding: "1px 8px", fontWeight: "bold", fontFamily: "sans-serif", whiteSpace: "nowrap", color: colors.text }}>{row.label}</td>
             <td style={cellStyle}>{row.v1}</td>
             <td style={cellStyle}>{row.v2}</td>
           </tr>

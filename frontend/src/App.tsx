@@ -8,6 +8,9 @@ import type { MatchData } from "./types/match";
 import { decodePositionId } from "./lib/positionId";
 import { parseMoveNotation } from "./lib/moveNotation";
 import { useIsMobile } from "./lib/useIsMobile";
+import { useTheme } from "./lib/theme/useTheme";
+import { buttonStyle, tinyButtonStyle } from "./lib/theme/styles";
+
 
 interface HistoryEntry {
   id: string;
@@ -60,8 +63,10 @@ function App() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [reanalyzePly, setReanalyzePly] = useState(2);
+  const { darkMode, setDarkMode, palette } = useTheme(false);
   const timerRef = useRef<ReturnType<typeof setInterval>>(null);
   const reanalyzeFlippedRef = useRef<boolean | null>(null);
+
 
   // Update document title during analysis
   useEffect(() => {
@@ -89,6 +94,8 @@ function App() {
       setHistoryLoading(false);
     });
   }, []);
+
+
 
   const onUpload = useCallback((matchID: string, ply: number) => {
     setState({ phase: "analyzing", matchID, ply });
@@ -338,22 +345,32 @@ function App() {
     return () => window.removeEventListener("keydown", handler);
   }, [state.phase, matchData, goNextMove, goPrevMove]);
 
+  // Define color palette based on theme
+  const bgColor = palette.bg;
+  const textColor = palette.text;
+  const borderColor = palette.border;
+  const accentBg = palette.accentBg;
+  const accentText = palette.accentText;
+
+  const mainButtonStyle = buttonStyle(palette);
+  const iconButtonStyle = tinyButtonStyle(palette);
+
   // --- Home screen ---
   if (state.phase === "idle") {
     return (
-      <div style={{ maxWidth: 960, margin: isMobile ? "24px auto" : "60px auto", padding: isMobile ? "0 16px" : "0 32px" }}>
-        <h1>BGAnalyze</h1>
+      <div style={{ maxWidth: 960, margin: isMobile ? "24px auto" : "60px auto", padding: isMobile ? "0 16px" : "0 32px", backgroundColor: bgColor, minHeight: "100vh", color: textColor }}>
+        <h1 style={{ color: textColor }}>BGAnalyze</h1>
         <div style={{ display: "flex", flexDirection: isMobile ? "column" : "row", gap: isMobile ? 24 : 48, alignItems: "flex-start" }}>
           {/* History (left on desktop, top on mobile) */}
           <div style={{ flex: 1, minWidth: 0, order: isMobile ? 1 : undefined, width: isMobile ? "100%" : undefined }}>
-            <h3 style={{ margin: "0 0 12px", fontSize: 16, color: "#666" }}>Recently Analyzed</h3>
+            <h3 style={{ margin: "0 0 12px", fontSize: 16, color: accentText }}>Recently Analyzed</h3>
             {historyLoading ? (
-              <p style={{ fontSize: 15, color: "#999" }}>Loading...</p>
+              <p style={{ fontSize: 15, color: accentText }}>Loading...</p>
             ) : history.length === 0 ? (
-              <p style={{ fontSize: 15, color: "#999" }}>No matches analyzed yet.</p>
+              <p style={{ fontSize: 15, color: accentText }}>No matches analyzed yet.</p>
             ) : (
               <>
-                <div style={{ border: "1px solid #e5e7eb", borderRadius: 6, overflow: "hidden" }}>
+                <div style={{ border: `1px solid ${borderColor}`, borderRadius: 6, overflow: "hidden" }}>
                   {history.slice(0, 5).map((entry) => (
                     <div
                       key={entry.id}
@@ -361,17 +378,19 @@ function App() {
                         display: "flex",
                         alignItems: "center",
                         padding: "10px 14px",
-                        borderBottom: "1px solid #f3f4f6",
+                        borderBottom: `1px solid ${accentBg}`,
                         cursor: "pointer",
                         fontSize: 15,
+                        backgroundColor: bgColor,
+                        color: textColor,
                       }}
                       onClick={() => viewMatch(entry)}
                     >
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: "bold" }}>
+                        <div style={{ fontWeight: "bold", color: textColor }}>
                           {entry.flipped ? entry.player2 : entry.player1} vs {entry.flipped ? entry.player1 : entry.player2}
                         </div>
-                        <div style={{ fontSize: 13, color: "#888", marginTop: 2 }}>
+                        <div style={{ fontSize: 13, color: accentText, marginTop: 2 }}>
                           {entry.finalScore ? (() => {
                             const cap = entry.matchLength > 0 ? entry.matchLength : Infinity;
                             const [s0, s1] = entry.flipped ? [entry.finalScore[1], entry.finalScore[0]] : entry.finalScore;
@@ -386,7 +405,7 @@ function App() {
                       <button
                         onClick={(e) => { e.stopPropagation(); deleteEntry(entry.id); }}
                         title="Delete"
-                        style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "#999", padding: "4px 8px" }}
+                        style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: accentText, padding: "4px 8px" }}
                       >
                         x
                       </button>
@@ -396,7 +415,7 @@ function App() {
                 {history.length > 5 && (
                   <button
                     onClick={() => setState({ phase: "archive" })}
-                    style={{ marginTop: 10, fontSize: 14, padding: "6px 14px", cursor: "pointer" }}
+                    style={mainButtonStyle}
                   >
                     View Archive
                   </button>
@@ -407,7 +426,7 @@ function App() {
 
           {/* Upload (right on desktop, below history on mobile) */}
           <div style={{ width: isMobile ? "100%" : 360, flexShrink: 0, order: isMobile ? 2 : undefined }}>
-            <h3 style={{ margin: "0 0 12px", fontSize: 16, color: "#666" }}>New Analysis</h3>
+            <h3 style={{ margin: "0 0 12px", fontSize: 16, color: accentText }}>New Analysis</h3>
 
             <Upload onUpload={onUpload} />
           </div>
@@ -418,13 +437,13 @@ function App() {
 
   if (state.phase === "archive") {
     return (
-      <div style={{ maxWidth: 960, margin: "60px auto", padding: "0 32px" }}>
-        <h1 style={{ marginBottom: 16 }}>Archive</h1>
+      <div style={{ maxWidth: 960, margin: "60px auto", padding: "0 32px", backgroundColor: bgColor, minHeight: "100vh", color: textColor }}>
+        <h1 style={{ marginBottom: 16, color: textColor }}>Archive</h1>
         {history.length === 0 ? (
-          <p style={{ fontSize: 15, color: "#999" }}>No matches analyzed yet.</p>
+          <p style={{ fontSize: 15, color: accentText }}>No matches analyzed yet.</p>
         ) : (
           <>
-            <div style={{ border: "1px solid #e5e7eb", borderRadius: 6, overflow: "hidden" }}>
+            <div style={{ border: `1px solid ${borderColor}`, borderRadius: 6, overflow: "hidden" }}>
               {history.map((entry) => (
                 <div
                   key={entry.id}
@@ -432,17 +451,19 @@ function App() {
                     display: "flex",
                     alignItems: "center",
                     padding: "10px 14px",
-                    borderBottom: "1px solid #f3f4f6",
+                    borderBottom: `1px solid ${accentBg}`,
+                    backgroundColor: bgColor,
+                    color: textColor,
                     cursor: "pointer",
                     fontSize: 15,
                   }}
                   onClick={() => viewMatch(entry)}
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontWeight: "bold" }}>
+                    <div style={{ fontWeight: "bold", color: textColor }}>
                       {entry.flipped ? entry.player2 : entry.player1} vs {entry.flipped ? entry.player1 : entry.player2}
                     </div>
-                    <div style={{ fontSize: 13, color: "#888", marginTop: 2 }}>
+                    <div style={{ fontSize: 13, color: accentText, marginTop: 2 }}>
                       {entry.finalScore ? (() => {
                         const cap = entry.matchLength > 0 ? entry.matchLength : Infinity;
                         const [s0, s1] = entry.flipped ? [entry.finalScore[1], entry.finalScore[0]] : entry.finalScore;
@@ -457,7 +478,7 @@ function App() {
                   <button
                     onClick={(e) => { e.stopPropagation(); deleteEntry(entry.id); }}
                     title="Delete"
-                    style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "#999", padding: "4px 8px" }}
+                    style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: accentText, padding: "4px 8px" }}
                   >
                     x
                   </button>
@@ -467,13 +488,13 @@ function App() {
             <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
               <button
                 onClick={goHome}
-                style={{ fontSize: 14, padding: "6px 14px", cursor: "pointer" }}
+                style={mainButtonStyle}
               >
                 Back Home
               </button>
               <button
                 onClick={() => { if (window.confirm("Clear all history? This cannot be undone.")) clearHistory(); }}
-                style={{ fontSize: 14, padding: "6px 14px", cursor: "pointer" }}
+                style={mainButtonStyle}
               >
                 Clear All
               </button>
@@ -500,10 +521,10 @@ function App() {
 
   if (state.phase === "error") {
     return (
-      <div style={{ maxWidth: 480, margin: "80px auto", padding: "0 16px", textAlign: "center" }}>
-        <h1>BGAnalyze</h1>
-        <p data-testid="error-message" style={{ color: "red" }}>{state.message}</p>
-        <button onClick={goHome}>Try again</button>
+      <div style={{ maxWidth: 480, margin: "80px auto", padding: "0 16px", textAlign: "center", backgroundColor: bgColor, minHeight: "100vh", color: textColor }}>
+        <h1 style={{ color: textColor }}>BGAnalyze</h1>
+        <p data-testid="error-message" style={{ color: "#ff6b6b" }}>{state.message}</p>
+        <button onClick={goHome} style={mainButtonStyle}>Try again</button>
       </div>
     );
   }
@@ -595,27 +616,44 @@ function App() {
   const isSummary = selectedGame === -1;
 
   return (
-    <div style={{ height: "100dvh", maxHeight: "100vh", display: "flex", flexDirection: isMobile ? "column" : "row", overflow: "hidden", position: "fixed", inset: 0 }}>
+    <div style={{ height: "100dvh", maxHeight: "100vh", display: "flex", flexDirection: isMobile ? "column" : "row", overflow: "hidden", position: "fixed", inset: 0, backgroundColor: bgColor, color: textColor }}>
       {/* Left panel / bottom panel on mobile: game selector + move list or summary */}
       <div style={{
         ...(isMobile
-          ? { order: 2, flex: 1, minHeight: 0, borderTop: "1px solid #e5e7eb" }
-          : { width: 420, borderRight: "1px solid #e5e7eb", minHeight: 0 }),
-        display: "flex", flexDirection: "column", overflow: "hidden",
+          ? { order: 2, flex: 1, minHeight: 0, borderTop: `1px solid ${borderColor}` }
+          : { width: 420, borderRight: `1px solid ${borderColor}`, minHeight: 0 }),
+        display: "flex", flexDirection: "column", overflow: "hidden", backgroundColor: bgColor,
       }}>
         {matchData && (
-          <div style={{ padding: "6px 8px", borderBottom: "1px solid #e5e7eb", display: "flex", gap: 6, alignItems: "center" }}>
+          <div
+            style={{
+              padding: "6px 8px",
+              borderBottom: `1px solid ${borderColor}`,
+              display: "flex",
+              gap: 6,
+              alignItems: "center",
+              backgroundColor: accentBg,
+            }}
+          >
             <button
               onClick={goHome}
-              style={{ fontSize: 12, padding: "3px 8px", cursor: "pointer", flexShrink: 0 }}
+              style={iconButtonStyle}
             >
               Home
             </button>
+
             <select
               data-testid="game-selector"
               value={selectedGame}
               onChange={(e) => handleGameChange(Number(e.target.value))}
-              style={{ flex: 1, fontSize: 13, padding: "4px" }}
+              style={{
+                flex: 1,
+                fontSize: 13,
+                padding: "4px",
+                backgroundColor: bgColor,
+                color: textColor,
+                border: `1px solid ${borderColor}`,
+              }}
             >
               <option value={-1}>Match Summary</option>
               {matchData.Games.map((g, i) => (
@@ -655,12 +693,19 @@ function App() {
           {!isMobile && (
             <button
               onClick={() => setShowHelp(true)}
-              style={{ fontSize: 12, padding: "2px 8px", cursor: "pointer" }}
+              style={iconButtonStyle}
               title="Keyboard shortcuts"
             >
               ?
             </button>
           )}
+          <button
+            onClick={() => setDarkMode((d) => !d)}
+            style={iconButtonStyle}
+            title="Toggle dark mode"
+          >
+            {darkMode ? "☀️" : "🌙"}
+          </button>
           <button
             onClick={() => setFlipped((f) => {
               const next = !f;
@@ -674,7 +719,7 @@ function App() {
               }
               return next;
             })}
-            style={{ fontSize: 12, padding: "2px 8px", cursor: "pointer" }}
+            style={iconButtonStyle}
             title="Flip board"
           >
             {isMobile ? "Flip" : "Flip Board"}
@@ -685,7 +730,7 @@ function App() {
                 data-testid="reanalyze-ply"
                 value={reanalyzePly}
                 onChange={(e) => setReanalyzePly(Number(e.target.value))}
-                style={{ fontSize: 12, padding: "2px" }}
+                style={{ fontSize: 12, padding: "2px", backgroundColor: iconButtonStyle.backgroundColor as string, color: textColor, border: iconButtonStyle.border as string, borderRadius: "4px" }}
               >
                 {[0, 1, 2, 3, 4].map((p) => (
                   <option key={p} value={p}>{p}-ply</option>
@@ -711,7 +756,7 @@ function App() {
                     setState({ phase: "error", message: "Re-analysis failed" });
                   }
                 }}
-                style={{ fontSize: 12, padding: "3px 3px", cursor: "pointer" }}
+                style={iconButtonStyle}
               >
                 Re-analyze
               </button>
@@ -769,6 +814,7 @@ function App() {
               dicePlayer={playerOnRoll}
               flipped={flipped}
               hidePlayerInfo
+              darkMode={darkMode}
             />
           </div>
         ) : (
@@ -787,6 +833,7 @@ function App() {
             dice={isSummary ? undefined : currentMove?.Dice}
             dicePlayer={playerOnRoll}
             flipped={flipped}
+            darkMode={darkMode}
             matchInfo={matchData ? (() => {
               const fs = computeFinalScore(matchData);
               const stats = matchData.MatchStats?.Overall;
@@ -816,12 +863,16 @@ function App() {
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
-              background: "#fff", borderRadius: 8, padding: "24px 32px",
-              minWidth: 280, boxShadow: "0 4px 24px rgba(0,0,0,0.2)",
+              background: palette.bg === "#1e1e1e" ? "#2a2a2a" : "#fff",
+              borderRadius: 8,
+              padding: "24px 32px",
+              minWidth: 280,
+              boxShadow: "0 4px 24px rgba(0,0,0,0.2)",
+              color: textColor,
             }}
           >
-            <h3 style={{ margin: "0 0 16px" }}>Keyboard Shortcuts</h3>
-            <table style={{ fontSize: 13, borderCollapse: "collapse" }}>
+            <h3 style={{ margin: "0 0 16px", color: textColor }}>Keyboard Shortcuts</h3>
+            <table style={{ fontSize: 13, borderCollapse: "collapse", color: textColor }}>
               <tbody>
                 {[
                   ["→", "Next move"],
@@ -838,25 +889,25 @@ function App() {
                 ))}
               </tbody>
             </table>
-            <h3 style={{ margin: "20px 0 12px" }}>Move List Icons</h3>
-            <table style={{ fontSize: 13, borderCollapse: "collapse" }}>
+            <h3 style={{ margin: "20px 0 12px", color: textColor }}>Move List Icons</h3>
+            <table style={{ fontSize: 13, borderCollapse: "collapse", color: textColor }}>
               <tbody>
                 <tr>
                   <td style={{ padding: "4px 16px 4px 0" }}>
-                    <svg width="10" height="10" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3.5" fill="none" stroke="#888" strokeWidth="1" /></svg>
+                    <svg width="10" height="10" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3.5" fill="none" stroke={accentText} strokeWidth="1" /></svg>
                   </td>
                   <td style={{ padding: "4px 0" }}>Move error</td>
                 </tr>
                 <tr>
                   <td style={{ padding: "4px 16px 4px 0" }}>
-                    <svg width="10" height="10" viewBox="0 0 8 8"><rect x="0.5" y="0.5" width="7" height="7" fill="none" stroke="#888" strokeWidth="1" /></svg>
+                    <svg width="10" height="10" viewBox="0 0 8 8"><rect x="0.5" y="0.5" width="7" height="7" fill="none" stroke={accentText} strokeWidth="1" /></svg>
                   </td>
                   <td style={{ padding: "4px 0" }}>Cube error</td>
                 </tr>
               </tbody>
             </table>
             <div style={{ marginTop: 16, textAlign: "right" }}>
-              <button onClick={() => setShowHelp(false)} style={{ fontSize: 12, padding: "4px 12px", cursor: "pointer" }}>Close</button>
+              <button onClick={() => setShowHelp(false)} style={mainButtonStyle}>Close</button>
             </div>
           </div>
         </div>
