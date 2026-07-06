@@ -23,7 +23,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build (static site: HTML/CSS/JS + the gnubg WASM engine)
+      - name: "Build (static site: HTML/CSS/JS + the gnubg WASM engine)"
         run: make build
 
       - name: Archive dist/

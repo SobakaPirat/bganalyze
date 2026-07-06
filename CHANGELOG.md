@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.1
+
+- Fix workflow file
+
 ## v0.3.0
 
 - Move analysis entirely into the browser: matches are now analyzed
