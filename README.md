@@ -4,67 +4,40 @@
 
 <img src="images/screenshot.png" alt="BGAnalyze screenshot" width="700">
 
-BGAnalyze is a web-based frontend for GNU Backgammon analysis delivered as a
-single, stand-alone binary. Upload match files and get move-by-move analysis
-with an interactive board, move arrows, and match statistics.
+BGAnalyze is a web-based frontend for GNU Backgammon analysis, delivered as a
+set of static files with no server or backend requirement. Upload a match file
+and get move-by-move analysis with an interactive board, move arrows, and match
+statistics -- entirely in your browser, via a WebAssembly build of the GNU
+Backgammon engine ([gnubg-web](https://github.com/hwatheod/gnubg-web)). History
+is stored locally in the browser (IndexedDB); nothing leaves your browser.
 
 Supported file formats: `.mat`, `.sgf`, `.gam`, `.sgg`, `.tmg`, `.txt`
 
 ## Installation
 
-* Install `gnubg` (see below)
-* Download a pre-compiled `bganalyze` binary for macOS (Apple Silicon), Linux
-  (amd, arm), or Windows from the [latest
-  release](https://github.com/drewolson/bganalyze/releases/latest)
-* Run `./bganalyze`
-* Open [http://localhost:8080](http://localhost:8080) in your browser.
+* Download the latest static build from the [latest
+  release](https://github.com/drewolson/bganalyze/releases/latest) and unzip
+  it.
+* Serve the unzipped files with any static file server, e.g.:
 
-### Configuration
+  ```sh
+  npx serve bganalyze-vX.Y.Z/
+  # or
+  python3 -m http.server 8000 --directory bganalyze-vX.Y.Z
+  ```
+* Open the printed URL in your browser.
 
-By default, `bganalyze` listens on port 8080. Use `--port` to change it:
-
-```sh
-./bganalyze --port 3000
-```
-
-If `gnubg` is not on your `PATH` or you prefer to specific its location
-directly, use `--gnubgpath`:
-
-```sh
-./bganalyze --gnubgpath /usr/local/bin/gnubg
-```
-
-Analysis history is stored in a [bbolt](https://github.com/etcd-io/bbolt)
-database. By default, the database lives in your OS config directory
-(`~/Library/Application Support/bganalyze` on macOS, `~/.config/bganalyze` on
-Linux). Use `--datadir` to override:
-
-```sh
-./bganalyze --datadir /path/to/data
-```
-
-See `./bganalyze --help` for detailed usage information.
-
-### GNU Backgammon Installation Recommendations
-
-On macOS, build from the forked source
-[here](https://github.com/nodots/gnubg-macos).
-
-On Debian/Ubuntu:
-
-```sh
-sudo apt install gnubg
-```
+Opening `index.html` directly from disk (`file://`) will not work -- the
+in-browser analysis engine loads via `fetch()`, which browsers block for
+local files. Any HTTP server, local or otherwise, is sufficient.
 
 ## Development
 
 ### Prerequisites
 
-- [Go](https://go.dev/) 1.22+
 - [Node.js](https://nodejs.org/) 18+
-- [GNU Backgammon](https://www.gnu.org/software/gnubg/) (`gnubg`) installed and
-  available on your `PATH`
-
+- [Emscripten](https://emscripten.org/) (`emcc`) -- only needed to build the
+  gnubg WASM engine; see below
 
 ### Build
 
@@ -72,21 +45,19 @@ sudo apt install gnubg
 make build
 ```
 
-This builds the frontend (Vite + React) and compiles everything into a single
-self-contained binary. The frontend assets are embedded into the Go binary via
-`go:embed`, so there are no extra files to deploy — just run `bganalyze` on your
-machine alongside `gnubg`.
+This regenerates the gnubg WASM engine (if `public/gnubg/gnubg.wasm` is
+missing or the build script/patch changed) and then builds the static site
+into `dist/`. The gnubg engine is built from the vendored source in
+`third_party/gnubg-web` (see `third_party/gnubg-web/PROVENANCE.md`) via
+`scripts/build-gnubg-wasm.sh`; the resulting `public/gnubg/*` artifacts are
+gitignored (`gnubg.data` alone is ~8MB) and regenerated on demand rather than
+committed.
 
 ### Run
 
 ```sh
-make run
-```
-
-Or run the binary directly:
-
-```sh
-./bganalyze
+make dev      # Vite dev server with hot reload
+make preview  # build, then serve dist/ as a production-like static site
 ```
 
 ### Test
@@ -95,4 +66,15 @@ Or run the binary directly:
 make test
 ```
 
-Runs both Go and frontend test suites.
+Runs the frontend test suite (Vitest). Does not require Emscripten -- the
+WASM engine itself isn't exercised by the unit tests.
+
+## License
+
+BGAnalyze's own code is licensed under the [MIT License](LICENSE).
+
+It bundles a WebAssembly build of [gnubg-web](https://github.com/hwatheod/gnubg-web)
+(an Emscripten port of [GNU Backgammon](https://www.gnu.org/software/gnubg/)),
+which is licensed separately under the GNU General Public License v3.0.
+Corresponding source for that component is vendored at
+`third_party/gnubg-web`; see `public/gnubg/ATTRIBUTION.md` for details.

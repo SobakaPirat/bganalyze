@@ -1,5 +1,17 @@
-/bganalyze
-/frontend/dist/
-/frontend/node_modules/
-/scripts
+/dist/
+/dist-ssr/
+/node_modules/
+/scripts/deploy.sh
 /.claude
+*.local
+
+# gnubg WASM engine build output (regenerated via tools/build-gnubg-wasm.sh,
+# invoked automatically by `make build` -- gnubg.data alone is ~8MB and not
+# worth versioning when it's fully reproducible from third_party/gnubg-web).
+/public/gnubg/
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store

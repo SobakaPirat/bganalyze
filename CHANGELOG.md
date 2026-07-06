@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0
+
+- Move analysis entirely into the browser: matches are now analyzed
+  client-side by a WebAssembly build of GNU Backgammon, with no backend
+  server required
+- Match history is now stored locally in the browser (IndexedDB) instead
+  of on a server
+
 ## v0.2.4
 
 - Fix blunder icon positions

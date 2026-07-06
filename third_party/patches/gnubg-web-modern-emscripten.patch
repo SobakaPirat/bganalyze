@@ -1,0 +1,158 @@
+diff --git a/glib/glib-2.62.0/glib/ggettext.c b/glib/glib-2.62.0/glib/ggettext.c
+index b34521f..c005d56 100644
+--- a/glib/glib-2.62.0/glib/ggettext.c
++++ b/glib/glib-2.62.0/glib/ggettext.c
+@@ -40,7 +40,10 @@
+ 
+ #include <string.h>
+ #include <locale.h>
+-#include <libintl.h>
++/* WEB build: NLS is disabled (see glibintl.h), which already provides
++ * no-op gettext/dgettext/dcgettext/dngettext/textdomain/bindtextdomain
++ * macros above via "glibintl.h" -- don't pull in a real libintl.h, whose
++ * declarations would clash with those macros. */
+ 
+ #ifdef G_OS_WIN32
+ 
+diff --git a/glib/glib-2.62.0/glib/gi18n-lib.h b/glib/glib-2.62.0/glib/gi18n-lib.h
+index 74e50a3..fe2e535 100644
+--- a/glib/glib-2.62.0/glib/gi18n-lib.h
++++ b/glib/glib-2.62.0/glib/gi18n-lib.h
+@@ -20,14 +20,17 @@
+ 
+ #include <glib.h>
+ 
+-#include <libintl.h>
+ #include <string.h>
+ 
+ #ifndef GETTEXT_PACKAGE
+ #error You must define GETTEXT_PACKAGE before including gi18n-lib.h.  Did you forget to include config.h?
+ #endif
+ 
+-#define  _(String) ((char *) g_dgettext (GETTEXT_PACKAGE, String))
++/* WEB build: no localization support (see gi18n.h for the full rationale).
++ * Q_()/C_() still route through g_dpgettext(), whose fallback path strips
++ * a "context|actual text" prefix back off when no real translation exists
++ * -- a raw no-op here would leak "context|" into displayed strings. */
++#define  _(String) (String)
+ #define Q_(String) g_dpgettext (GETTEXT_PACKAGE, String, 0)
+ #define N_(String) (String)
+ #define C_(Context,String) g_dpgettext (GETTEXT_PACKAGE, Context "\004" String, strlen (Context) + 1)
+diff --git a/glib/glib-2.62.0/glib/gi18n.h b/glib/glib-2.62.0/glib/gi18n.h
+index 5f996d2..489370d 100644
+--- a/glib/glib-2.62.0/glib/gi18n.h
++++ b/glib/glib-2.62.0/glib/gi18n.h
+@@ -20,10 +20,19 @@
+ 
+ #include <glib.h>
+ 
+-#include <libintl.h>
+ #include <string.h>
+ 
+-#define  _(String) gettext (String)
++/* WEB build: no localization support (no libintl in the Emscripten sysroot,
++ * no .mo files packaged) -- gettext()/dgettext() are no-op macros (see
++ * config.h) that just return their argument unchanged. _() is a plain
++ * no-op on top of that. Q_()/C_() must still route through
++ * g_dpgettext()/g_strip_context() though: those calls embed a
++ * "context|actual text" or "context\004actual text" string (e.g.
++ * Q_("rating|Awful!")), and g_dpgettext()'s fallback path is what strips
++ * the context prefix back off when (as here) no real translation exists --
++ * a raw no-op here would leak the literal "context|" prefix into the
++ * displayed string. */
++#define  _(String) (String)
+ #define Q_(String) g_dpgettext (NULL, String, 0)
+ #define N_(String) (String)
+ #define C_(Context,String) g_dpgettext (NULL, Context "\004" String, strlen (Context) + 1)
+diff --git a/glib/glib-2.62.0/glib/gslice.c b/glib/glib-2.62.0/glib/gslice.c
+index 4c758c3..4033579 100644
+--- a/glib/glib-2.62.0/glib/gslice.c
++++ b/glib/glib-2.62.0/glib/gslice.c
+@@ -363,6 +363,16 @@ slice_config_init (SliceConfig *config)
+ 
+   *config = slice_config;
+ 
++#ifdef WEB
++  /* GSlice's custom slab allocator asserts that the underlying allocator
++   * returns memory aligned the way it expects; under Emscripten's wasm32
++   * allocator that assumption doesn't hold ("GSlice: assertion failed:
++   * aligned_memory == (gpointer) addr"). Skip the optimization entirely
++   * and always fall back to plain malloc, same as G_SLICE=always-malloc. */
++  config->always_malloc = TRUE;
++  return;
++#endif
++
+   val = getenv ("G_SLICE");
+   if (val != NULL)
+     {
+diff --git a/gnubg/bearoff.c b/gnubg/bearoff.c
+index 562a16b..5c4bfd4 100644
+--- a/gnubg/bearoff.c
++++ b/gnubg/bearoff.c
+@@ -564,9 +564,9 @@ BearoffDumpTwoSided(const bearoffcontext * pbc, const TanBoard anBoard, char *sz
+ 
+     if (pbc->fCubeful)
+         for (i = 0; i < 4; ++i)
+-            sprintf(sz + strlen(sz), "%-30.30s: %+7.4f\n", gettext(aszEquity[i]), ar[i]);
++            sprintf(sz + strlen(sz), "%-30.30s: %+7.4f\n", aszEquity[i], ar[i]);
+     else
+-        sprintf(sz + strlen(sz), "%-30.30s: %+7.4f\n", gettext(aszEquity[0]), 2.0f * ar[0] - 1.0f);
++        sprintf(sz + strlen(sz), "%-30.30s: %+7.4f\n", aszEquity[0], 2.0f * ar[0] - 1.0f);
+ 
+     strcat(sz, "\n");
+ 
+@@ -695,7 +695,7 @@ BearoffDumpHyper(const bearoffcontext * pbc, const TanBoard anBoard, char *sz)
+     sprintf(sz + strlen(sz), "%19s %14s\n%s %12u  %12u\n\n", _("Player"), _("Opponent"), _("Position"), nUs, nThem);
+ 
+     for (i = 0; i < 4; ++i)
+-        sprintf(sz + strlen(sz), "%-30.30s: %+7.4f\n", gettext(aszEquity[i]), ar[i]);
++        sprintf(sz + strlen(sz), "%-30.30s: %+7.4f\n", aszEquity[i], ar[i]);
+ 
+     return 0;
+ }
+diff --git a/gnubg/config.h b/gnubg/config.h
+index 4a9f17c..f6e1611 100644
+--- a/gnubg/config.h
++++ b/gnubg/config.h
+@@ -1,4 +1,16 @@
+ #define PACKAGE NULL
++
++/* WEB build: no localization support (no libintl in the Emscripten
++ * sysroot, no .mo files packaged). Many .c files call gettext()
++ * directly (not through glib's _() macro), relying on a transitively
++ * included libintl.h prototype -- provide a project-wide no-op instead
++ * of patching every call site. */
++#define gettext(String) (String)
++#define ngettext(String1,String2,N) ((N) == 1 ? (String1) : (String2))
++#define bindtextdomain(Domain,Directory) (Domain)
++#define textdomain(String) ((String) ? (String) : "messages")
++#define bind_textdomain_codeset(Domain,Codeset)
++
+ #define HAVE_UNISTD_H 1
+ #define VERSION "1.05.000"
+ #define LOCALEDIR "."
+@@ -15,7 +27,10 @@
+ 
+ #define ALIGNOF_UNSIGNED_LONG 8
+ 
+-#define ENABLE_NLS 1
++/* Disabled for WEB build: Emscripten's sysroot doesn't provide libintl,
++ * and no .mo translation files are packaged -- glib falls back to
++ * no-op string-identity macros in glibintl.h when NLS is off. */
++/* #undef ENABLE_NLS */
+ 
+ #define EXEEXT 
+ 
+diff --git a/gnubg/gnubg.c b/gnubg/gnubg.c
+index 35b4797..0bece24 100644
+--- a/gnubg/gnubg.c
++++ b/gnubg/gnubg.c
+@@ -4502,7 +4502,7 @@ EMSCRIPTEN_KEEPALIVE
+ start()
+ {
+   int argc = 0;
+-  char *argv[0] = {};
++  char **argv = NULL;
+ #else /* WEB */
+ int
+ main(int argc, char *argv[])

@@ -1,34 +1,30 @@
-.PHONY: build-frontend build run test test-go test-frontend clean deps-update deps-update-backend deps-update-frontend
+.PHONY: build run dev preview test clean deps-update
 
-frontend/node_modules: frontend/package-lock.json
-	cd frontend && npm install
-	@touch frontend/node_modules
+node_modules: package-lock.json
+	npm install
+	@touch node_modules
 
-build-frontend: frontend/node_modules
-	cd frontend && npm run build
+# Regenerated automatically whenever missing or the build script/patch
+# changed -- gitignored since gnubg.data alone is ~8MB (see
+# scripts/build-gnubg-wasm.sh and third_party/gnubg-web/PROVENANCE.md).
+# Requires Emscripten (emcc) on PATH.
+public/gnubg/gnubg.wasm: scripts/build-gnubg-wasm.sh third_party/patches/gnubg-web-modern-emscripten.patch
+	./scripts/build-gnubg-wasm.sh
 
-build: build-frontend
-	go build ./backend/cmd/bganalyze
+build: node_modules public/gnubg/gnubg.wasm
+	npm run build
 
-run: build
-	./bganalyze
+run dev: node_modules public/gnubg/gnubg.wasm
+	npm run dev
 
-test: test-frontend test-go
+preview: build
+	npm run preview
 
-test-go:
-	go test ./backend/...
-
-test-frontend:
-	cd frontend && npm test
+test: node_modules
+	npm test
 
 clean:
-	rm -rf frontend/node_modules frontend/dist bganalyze
+	rm -rf node_modules dist public/gnubg
 
-deps-update: deps-update-backend deps-update-frontend
-
-deps-update-backend:
-	go get -u ./...
-	go mod tidy
-
-deps-update-frontend:
-	cd frontend && npm update
+deps-update:
+	npm update
