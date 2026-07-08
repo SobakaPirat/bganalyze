@@ -23,7 +23,7 @@ Supported file formats: `.mat`, `.sgf`, `.gam`, `.sgg`, `.tmg`, `.txt`
   ```sh
   npx serve bganalyze-vX.Y.Z/
   # or
-  python3 -m http.server 8000 --directory bganalyze-vX.Y.Z
+  python -m http.server --directory bganalyze-vX.Y.Z 8000
   ```
 * Open the printed URL in your browser.
 
